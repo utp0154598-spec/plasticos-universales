@@ -1,0 +1,83 @@
+/* Header-specific styles extracted from main.css so header can be used independently */
+:root{
+    --color-primary: #1866A2;
+    --color-secondary: #7FBC41;
+    --bg-card: #ffffff;
+    --color-dark: #222222;
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+header{
+    background: var(--bg-card);
+    padding: 0.8rem 2rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 3px solid var(--color-primary);
+}
+
+/* Inner wrapper centers content and provides separation */
+header .header-inner{
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 1.5rem;
+    padding: 0.4rem 0;
+}
+
+.logo-container{ display:flex; align-items:center; gap:15px; text-decoration:none; }
+
+.logo-img{ height:56px; width:auto; object-fit:contain; }
+
+/* Title inside header */
+header .logo-container h1{ color: var(--color-primary); font-weight:300; font-size:2.2rem; margin:0; }
+
+.user-profile{ display:flex; align-items:center; gap:1rem; position:relative; cursor:pointer; padding:0.5rem; border-radius:8px; transition:background-color 0.2s; }
+
+.user-profile:hover{ background-color: rgba(0,0,0,0.03); }
+
+.user-info{ display:flex; flex-direction:column; align-items:flex-end; line-height:1.2; }
+
+.user-name{ font-weight:700; font-size:0.95rem; color:var(--color-dark); }
+.user-email{ font-size:0.8rem; color:#666; }
+
+.user-avatar{ width:48px; height:48px; border-radius:50%; object-fit:cover; border:2px solid var(--color-secondary); }
+
+.profile-dropdown{
+    position:absolute;
+    top:calc(100% + 8px);
+    right:0;
+    background:white;
+    min-width:240px;
+    border-radius:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.15);
+    padding:0.8rem;
+    display:none;
+    z-index:1000;
+    border:1px solid rgba(0,0,0,0.05);
+    animation: fadeInDropdown 0.2s ease;
+}
+
+.profile-dropdown.active{ display:block; }
+
+.profile-dropdown a{ display:flex; align-items:center; gap:12px; padding:0.8rem 1.2rem; color:#555; text-decoration:none; font-size:0.95rem; font-weight:600; border-radius:50px; transition:all 0.2s; margin-bottom:0.3rem; }
+.profile-dropdown a:hover{ background-color:var(--color-primary); color:white; transform:translateY(-2px); box-shadow:0 4px 8px rgba(24,102,162,0.25); }
+
+.dropdown-divider{ height:1px; background:#eee; margin:0.5rem 0.5rem; }
+
+@keyframes fadeInDropdown{ from{ opacity:0; transform:translateY(-10px);} to{ opacity:1; transform:translateY(0);} }
+
+/* Responsive tweaks */
+@media (max-width:768px){
+    header{ flex-direction:column; padding:1rem; gap:0.5rem; }
+    .header-left, nav{ width:100%; justify-content:center; text-align:center; }
+    .logo-container{ flex-direction:column; gap:0.5rem; }
+    .logo-img{ height:50px; }
+}

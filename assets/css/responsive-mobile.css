@@ -1,0 +1,263 @@
+/* ========== ESTILOS ADICIONALES RESPONSIVOS PARA MÓVILES ========== */
+
+/* Navegación móvil colapsable */
+.nav-toggle {
+    display: none;
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    font-size: 1.3em;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: all 0.3s;
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 100;
+}
+
+.nav-toggle:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+@media (max-width: 768px) {
+    /* Navegación colapsable */
+    .nav-links {
+        position: relative;
+        padding-right: 60px; /* Espacio para botón hamburger */
+    }
+
+    .nav-toggle {
+        display: block;
+    }
+
+    .nav-links.collapsed a {
+        display: none;
+    }
+
+    .nav-links.collapsed a:first-child {
+        display: inline-block; /* Mantener primer enlace visible */
+    }
+
+    /* Cuando está expandida */
+    .nav-links:not(.collapsed) a {
+        display: block;
+        margin: 5px 0;
+    }
+}
+
+/* Touch-friendly targets (mínimo 44x44px para iOS) */
+@media (max-width: 768px) {
+    button,
+    .btn,
+    a.btn,
+    input[type="submit"],
+    input[type="button"] {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    /* Enlaces táctiles más grandes */
+    a {
+        padding: 5px;
+        margin: -5px;
+    }
+
+    /* Checkboxes y radios más grandes */
+    input[type="checkbox"],
+    input[type="radio"] {
+        min-width: 20px;
+        min-height: 20px;
+    }
+}
+
+/* Prevenir zoom automático en inputs en iOS */
+@media (max-width: 768px) {
+    input[type="text"],
+    input[type="email"],
+    input[type="number"],
+    input[type="tel"],
+    input[type="url"],
+    input[type="password"],
+    input[type="date"],
+    input[type="month"],
+    input[type="week"],
+    input[type="time"],
+    input[type="datetime"],
+    input[type="datetime-local"],
+    select,
+    textarea {
+        font-size: 16px !important; /* iOS no hace zoom si es >= 16px */
+    }
+}
+
+/* Mejorar tablas en móvil - alternativa stacked */
+@media (max-width: 480px) {
+    table.table-stacked-mobile {
+        border: 0;
+    }
+
+    table.table-stacked-mobile thead {
+        display: none;
+    }
+
+    table.table-stacked-mobile tr {
+        display: block;
+        margin-bottom: 15px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    table.table-stacked-mobile td {
+        display: block;
+        text-align: right;
+        border-bottom: 1px solid #ddd;
+        position: relative;
+        padding-left: 50%;
+    }
+
+    table.table-stacked-mobile td:before {
+        content: attr(data-label);
+        position: absolute;
+        left: 10px;
+        width: 45%;
+        padding-right: 10px;
+        text-align: left;
+        font-weight: bold;
+        color: #2c5f8d;
+    }
+
+    table.table-stacked-mobile td:last-child {
+        border-bottom: 0;
+    }
+}
+
+/* Modales en móvil */
+@media (max-width: 768px) {
+    .modal-content {
+        width: 95% !important;
+        max-width: 95% !important;
+        margin: 10px auto;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal {
+        padding: 10px;
+    }
+}
+
+/* Grid system mobile-first */
+@media (max-width: 768px) {
+    .container-fluid {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .row {
+        margin-left: -5px;
+        margin-right: -5px;
+    }
+
+    .col,
+    [class*="col-"] {
+        padding-left: 5px;
+        padding-right: 5px;
+    }
+}
+
+/* Print styles para etiquetas */
+@media print {
+    body {
+        background: white;
+        padding: 0;
+    }
+
+    .nav-links,
+    .btn,
+    button,
+    .no-print {
+        display: none !important;
+    }
+
+    .container {
+        box-shadow: none;
+        border-radius: 0;
+        max-width: 100%;
+    }
+}
+
+/* Landscape mode optimizations */
+@media (max-width: 768px) and (orientation: landscape) {
+    .panel-header {
+        padding: 15px 20px;
+    }
+
+    .etiquetas-header {
+        padding: 15px 20px;
+    }
+
+    /* Hacer mejor uso del espacio horizontal */
+    .etiquetas-filtros {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .production-stats {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* Accesibilidad - Texto más legible */
+@media (max-width: 768px) {
+    body {
+        line-height: 1.6;
+    }
+
+    p, li, td {
+        line-height: 1.5;
+    }
+
+    /* Contraste mejorado para lectura */
+    .badge {
+        font-weight: 700;
+    }
+}
+
+/* Optimización de imágenes en móvil */
+@media (max-width: 768px) {
+    img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    /* QR codes mantener tamaño mínimo legible */
+    .qr-image img {
+        min-width: 150px;
+        max-width: 250px;
+    }
+}
+
+/* Mensajes flotantes / toasts */
+@media (max-width: 768px) {
+    .alert {
+        position: relative;
+        margin: 10px;
+        font-size: 0.9em;
+    }
+}
+
+/* Spacing utilities móvil */
+@media (max-width: 768px) {
+    .m-mobile-0 { margin: 0 !important; }
+    .m-mobile-1 { margin: 5px !important; }
+    .m-mobile-2 { margin: 10px !important; }
+    .m-mobile-3 { margin: 15px !important; }
+    
+    .p-mobile-0 { padding: 0 !important; }
+    .p-mobile-1 { padding: 5px !important; }
+    .p-mobile-2 { padding: 10px !important; }
+    .p-mobile-3 { padding: 15px !important; }
+}

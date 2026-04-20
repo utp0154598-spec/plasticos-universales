@@ -1,0 +1,863 @@
+<?php
+require_once __DIR__ . '/../../app/middlewares/auth.php';
+// views/usuarios/index.php
+
+// Los datos siguientes vienen del controlador (UserController)
+// $usuarios: array de usuarios desde el modelo
+// $rolesDb: array asociativo con role_id => nombre desde el controlador
+
+// Verificar si $usuarios está disponible
+if (!isset($usuarios)) {
+    $usuarios = [];
+}
+
+// Verificar si $rolesDb está disponible
+if (!isset($rolesDb)) {
+    $rolesDb = [
+        1 => 'Administrador',
+        3 => 'Operador'
+    ];
+}
+
+?>
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gestión de Usuarios - Plásticos Universales</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/assets/css/dashboard-theme.css?v=<?php echo time(); ?>">
+    <style>
+        /* Forzar uso de variables del tema para colores clave */
+        body { background: var(--bg-body) !important; color: var(--color-dark) !important; }
+        .container { background: var(--bg-card) !important; border: 1px solid var(--border-color) !important; }
+        /* Make the module header white with dark text */
+        .header { background: var(--bg-card) !important; color: var(--color-dark) !important; border-bottom-color: var(--border-color) !important; }
+        .header-content h1, .header-content p { color: var(--color-dark) !important; }
+        .btn-primary, .btn { background: var(--color-primary) !important; color: #fff !important; box-shadow: 0 6px 12px rgba(24,102,162,0.18) !important; }
+        .btn-primary:hover, .btn:hover { background: #135589 !important; }
+        .stat-card { border-top: 4px solid var(--color-primary) !important; }
+        .badge-role-admin { border-color: var(--color-primary) !important; }
+        .badge-active { background: var(--success) !important; color: #fff !important; border-color: var(--success) !important; }
+        .badge-inactive { background: var(--danger) !important; color: #fff !important; border-color: var(--danger) !important; }
+    </style>
+    <style>
+    :root {
+        --color-primary: #1866a2; /* Azul del logo */
+        --color-secondary: #27ae60; /* Verde del logo */
+        --bg-body: #f1f5f9;
+        --bg-card: #ffffff;
+        --border-color: #e2e8f0;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --shadow: 0 4px 15px rgba(0,0,0,0.05);
+        --radius: 12px;
+    }
+
+    body {
+        background-color: var(--bg-body) !important;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        color: var(--text-main);
+    }
+
+    /* Contenedor Principal Limpio */
+    .container {
+        max-width: 1400px;
+        margin: 40px auto;
+        padding: 0 20px;
+        background: transparent !important; /* Quitamos el fondo oscuro */
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    /* Barra de Título con Degradado (Igual a la imagen 2) */
+    .module-header {
+        background: linear-gradient(90deg, #0d47a1 0%, #1976d2 50%, #2e7d32 100%);
+        padding: 20px 30px;
+        border-radius: var(--radius);
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 25px;
+        box-shadow: 0 10px 25px rgba(13, 71, 161, 0.2);
+    }
+
+    .module-header h1 {
+        margin: 0;
+        font-size: 1.8rem;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+    }
+
+    /* Tarjetas de Estadísticas (Estilo Limpio) */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: var(--bg-card);
+        padding: 24px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow);
+        transition: transform 0.3s ease;
+        border-top: 4px solid var(--color-primary) !important;
+    }
+
+    .stat-card:hover { transform: translateY(-5px); }
+    .stat-number { font-size: 2.2rem; font-weight: 800; color: var(--color-primary); }
+    .stat-label { color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; font-weight: 600; }
+
+    /* Filtros (Estilo Imagen 2) */
+    .filter-panel {
+        background: #e3effb;
+        padding: 25px;
+        border-radius: var(--radius);
+        border: 1px solid #c2d6eb;
+        margin-bottom: 30px;
+    }
+
+    .search-box input {
+        width: 100%;
+        padding: 12px 20px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 14px;
+    }
+
+    /* Botones Especiales con Efecto de Brillo */
+    .btn {
+        padding: 10px 22px;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        border: none;
+    }
+
+    .btn-primary {
+        background: var(--color-primary);
+        color: white;
+        box-shadow: 0 4px 12px rgba(24, 102, 162, 0.3);
+    }
+
+    /* EFECTO DE BRILLO EN LETRAS BLANCAS */
+    .btn-primary:hover {
+        background: #135589;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(24, 102, 162, 0.4);
+        color: #ffffff;
+        text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 15px rgba(255, 255, 255, 0.5); /* El brillo solicitado */
+    }
+
+    /* Tabla Estilo Correctivo (Limpia) */
+    .table-container {
+        background: var(--bg-card);
+        border-radius: var(--radius);
+        border: 1px solid var(--border-color);
+        overflow: hidden;
+        box-shadow: var(--shadow);
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: #f8fafc; }
+    th {
+        padding: 16px;
+        text-align: left;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        border-bottom: 2px solid var(--border-color);
+    }
+    td { padding: 16px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+
+    /* Avatares Circulares */
+    .user-avatar {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    /* Badges de Estado */
+    .badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+    .badge-active { background: #dcfce7; color: #166534; }
+    .badge-admin { background: #dbeafe; color: #1e40af; }
+    
+    /* Botones de Acción Mini */
+    .btn-action {
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        color: var(--text-main);
+    }
+    .btn-action:hover { background: #f8fafc; border-color: var(--color-primary); color: var(--color-primary); }
+</style>
+
+</head>
+
+<body>
+<?php include __DIR__ . '/../layout/header.php'; ?>
+    <div class="module-header">
+        <!-- Encabezado del módulo (compacto) -->
+        <div class="module-top" style="display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid rgba(0,0,0,0.04);background:transparent;">
+            <div class="module-title">
+                <h1 style="margin:0;font-size:1.4rem;"><i class="fas fa-users"></i> Gestión de Usuarios</h1>
+                <p style="margin:4px 0 0;color:var(--text-light);">Administra los usuarios del sistema de Plásticos Universales</p>
+            </div>
+            <div class="header-actions">
+                <a href="/dashboard" class="btn btn-secondary" style="background:#f1f5f9; color:#64748b; margin-bottom: 20px;">
+        ← Volver
+    </a>
+                <?php if (isset($_SESSION['user_role']) && intval($_SESSION['user_role']) === 1): ?>
+                <a href="/usuarios/create" class="btn btn-primary">
+                    <i class="fas fa-user-plus"></i> Nuevo Usuario
+                </a>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Contenido -->
+        <div class="content">
+            <!-- Mensajes de éxito/error -->
+            <?php if (isset($_GET['success'])): ?>
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle"></i>
+                    <?php
+                        $messages = [
+                            'deleted' => 'Usuario eliminado correctamente.',
+                            'status_updated' => 'Estado del usuario actualizado.',
+                            'created' => 'Usuario creado correctamente.',
+                            'updated' => 'Usuario actualizado correctamente.'
+                        ];
+                        echo $messages[$_GET['success']] ?? 'Acción completada correctamente.';
+                    ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if (isset($_GET['error'])): ?>
+                <div class="alert alert-error">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <?php
+                        $messages = [
+                            'delete_failed' => 'Error al eliminar el usuario.',
+                            'update_failed' => 'Error al actualizar el usuario.',
+                            'not_found' => 'Usuario no encontrado.'
+                        ];
+                        echo $messages[$_GET['error']] ?? 'Ocurrió un error.';
+                    ?>
+                </div>
+            <?php endif; ?>
+
+            <!-- Tarjetas de estadísticas -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-number"><?= count($usuarios) ?></div>
+                    <div class="stat-label">Total de Usuarios</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="stat-number">
+                        <?= count(array_filter($usuarios, fn($u) => $u['estado'] === 'activo')) ?>
+                    </div>
+                    <div class="stat-label">Usuarios Activos</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <div class="stat-number">
+                        <?= count(array_filter($usuarios, fn($u) => $u['role_id'] == 1)) ?>
+                    </div>
+                    <div class="stat-label">Administradores</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-clock"></i>
+                    </div>
+                    <div class="stat-number">
+                        <?= count(array_filter($usuarios, fn($u) => $u['estado'] === 'inactivo')) ?>
+                    </div>
+                    <div class="stat-label">Usuarios Inactivos</div>
+                </div>
+            </div>
+
+            <!-- Filtros y búsqueda -->
+            <div class="filters">
+                <div class="search-box">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="searchInput" placeholder="Buscar usuario por nombre o email...">
+                </div>
+                <select class="filter-select" id="statusFilter">
+                    <option value="">Todos los estados</option>
+                    <option value="activo">Activos</option>
+                    <option value="inactivo">Inactivos</option>
+                </select>
+                <select class="filter-select" id="roleFilter">
+                    <option value="">Todos los roles</option>
+                    <?php foreach ($rolesDb as $roleId => $roleName): ?>
+                        <option value="<?= $roleId ?>"><?= htmlspecialchars($roleName) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+
+            <!-- Tabla de usuarios -->
+            <?php if (!empty($usuarios)): ?>
+                <div class="table-container">
+                    <table id="usersTable">
+                        <thead>
+                            <tr>
+                                <th>Usuario</th>
+                                <th>Rol</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php 
+                            foreach ($usuarios as $usuario): 
+                                $rolNombre = $rolesDb[$usuario['role_id']] ?? 'Desconocido';
+                                $inicialNombre = strtoupper(substr($usuario['nombre'], 0, 1));
+                                $inicialApellido = strtoupper(substr($usuario['apellido'], 0, 1));
+                                $tieneFoto = !empty($usuario['foto']);
+                            ?>
+                                <tr class="user-row" 
+                                    data-user-id="<?= $usuario['user_id'] ?>"
+                                    data-name="<?= htmlspecialchars(strtolower($usuario['nombre'] . ' ' . $usuario['apellido'])) ?>"
+                                    data-email="<?= htmlspecialchars(strtolower($usuario['email'])) ?>"
+                                    data-status="<?= $usuario['estado'] ?>"
+                                    data-role="<?= $usuario['role_id'] ?>"
+                                    data-foto="<?= htmlspecialchars($usuario['foto']) ?>">
+                                    <td>
+                                        <div class="user-info" onclick="viewUserDetails(<?= $usuario['user_id'] ?>)">
+                                            <div class="user-avatar">
+                                                <?php if ($tieneFoto): 
+                                                    $fotoPath = $usuario['foto'];
+                                                    if (strpos($fotoPath, '/') === 0) {
+                                                        $src = $fotoPath;
+                                                    } elseif (strpos($fotoPath, 'assets/uploads') !== false) {
+                                                        $src = '/' . ltrim($fotoPath, '/');
+                                                    } else {
+                                                        $src = '/assets/uploads/usuarios/' . ltrim($fotoPath, '/');
+                                                    }
+                                                ?>
+                                                    <img src="<?= htmlspecialchars($src) ?>" 
+                                                        alt="<?= htmlspecialchars($usuario['nombre']) ?>" 
+                                                        class="user-avatar-img"
+                                                        onerror="this.style.display='none'; this.parentElement.querySelector('.user-avatar-initials').style.display='flex';this.parentElement.querySelector('.user-avatar-initials').style.alignItems='center';this.parentElement.querySelector('.user-avatar-initials').style.justifyContent='center';">
+                                                    <div class="user-avatar-initials" style="display: none;">
+                                                        <?= $inicialNombre . $inicialApellido ?>
+                                                    </div>
+                                                <?php else: ?>
+                                                    <div class="user-avatar-initials">
+                                                        <?= $inicialNombre . $inicialApellido ?>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                            <div class="user-details">
+                                                <div class="user-name">
+                                                    <?php if ($tieneFoto): ?>
+                                                        <i class="fas fa-camera" style="font-size: 10px; color: var(--accent-blue);" title="Tiene foto de perfil"></i>
+                                                    <?php endif; ?>
+                                                    <span><?= htmlspecialchars($usuario['nombre'] . ' ' . $usuario['apellido']) ?></span>
+                                                </div>
+                                                <div class="user-email">
+                                                    <?= htmlspecialchars($usuario['email']) ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <?php
+                                            $badgeClass = 'badge-role-';
+                                            switch($usuario['role_id']) {
+                                                case 1: $badgeClass .= 'admin'; break;
+                                                case 2: $badgeClass .= 'user'; break;
+                                                case 3: $badgeClass .= 'editor'; break;
+                                                default: $badgeClass .= 'user';
+                                            }
+                                        ?>
+                                        <span class="badge <?= $badgeClass ?>">
+                                            <i class="fas fa-user-tag"></i>
+                                            <?= $rolNombre ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-<?= $usuario['estado'] === 'activo' ? 'active' : 'inactive' ?>">
+                                            <i class="fas fa-circle" style="font-size: 8px;"></i>
+                                            <?= ucfirst($usuario['estado']) ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="actions">
+                                            <button onclick="viewUserDetails(<?= $usuario['user_id'] ?>)" 
+                                                    class="action-btn action-btn-edit"
+                                                    title="Ver detalles">
+                                                <i class="fas fa-eye"></i> Ver
+                                            </button>
+                                            <a href="/usuarios/edit?id=<?= $usuario['user_id'] ?>" 
+                                               class="action-btn action-btn-edit"
+                                               title="Editar usuario">
+                                                <i class="fas fa-edit"></i> Editar
+                                            </a>
+                                            
+                                            <?php if ($usuario['estado'] === 'activo'): ?>
+                                                <a href="/usuarios/toggle?id=<?= $usuario['user_id'] ?>&accion=desactivar" 
+                                                   class="action-btn action-btn-toggle"
+                                                   title="Desactivar usuario"
+                                                   onclick="return confirm('¿Desactivar a <?= htmlspecialchars($usuario['nombre']) ?>?')">
+                                                    <i class="fas fa-user-slash"></i> Desactivar
+                                                </a>
+                                            <?php else: ?>
+                                                <a href="/usuarios/toggle?id=<?= $usuario['user_id'] ?>&accion=activar" 
+                                                   class="action-btn action-btn-toggle"
+                                                   title="Activar usuario"
+                                                   onclick="return confirm('¿Activar a <?= htmlspecialchars($usuario['nombre']) ?>?')">
+                                                    <i class="fas fa-user-check"></i> Activar
+                                                </a>
+                                            <?php endif; ?>
+                                            
+                                            <button onclick="showDeleteConfirm(<?= $usuario['user_id'] ?>, '<?= htmlspecialchars(addslashes($usuario['nombre'])) ?>')" 
+                                                    class="action-btn action-btn-delete"
+                                                    title="Eliminar usuario">
+                                                <i class="fas fa-trash"></i> Eliminar
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-users-slash"></i>
+                    </div>
+                    <h3>No hay usuarios registrados</h3>
+                    <p>Comienza agregando el primer usuario al sistema de Plásticos Universales.</p>
+                    <a href="/usuarios/create" class="btn btn-primary">
+                        <i class="fas fa-user-plus"></i> Agregar Primer Usuario
+                    </a>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Ventana flotante para detalles del usuario -->
+    <div class="modal-overlay" id="userModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2><i class="fas fa-user-circle"></i> Detalles del Usuario</h2>
+                <button class="close-modal" onclick="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="modalContent">
+                    <!-- Contenido cargado dinámicamente -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Roles disponibles en el sistema (obtenidos de la BD)
+        const rolesDisponibles = <?= json_encode($rolesDb) ?>;
+        
+       // Función para mostrar ventana flotante con detalles del usuario
+async function viewUserDetails(userId) {
+    try {
+        // USAR LA RUTA QUE DEFINIMOS EN web.php
+        const response = await fetch(`/usuarios/view?id=${userId}`);
+        
+        if (!response.ok) {
+            throw new Error(`Error HTTP: ${response.status}`);
+        }
+        
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+            throw new Error('La respuesta no es JSON');
+        }
+        
+        const usuario = await response.json();
+        
+        // Verificar si hay error en la respuesta
+        if (usuario.error) {
+            throw new Error(usuario.error);
+        }
+        
+        // Mostrar modal con los datos
+        mostrarModalUsuario(usuario);
+        
+    } catch (error) {
+        console.error('Error al cargar detalles del usuario:', error);
+        
+        // Usar datos locales como fallback
+        mostrarUsuarioLocal(userId);
+    }
+}
+
+// Función para mostrar datos locales si la API falla
+function mostrarUsuarioLocal(userId) {
+    const userRow = document.querySelector(`tr[data-user-id="${userId}"]`);
+    
+    if (!userRow) {
+        alert('Usuario no encontrado en la tabla');
+        return;
+    }
+    
+    // Extraer datos de la fila
+    const nombreCompleto = userRow.querySelector('.user-name').textContent.trim();
+    const email = userRow.querySelector('.user-email').textContent.trim();
+    const roleId = userRow.getAttribute('data-role');
+    const estado = userRow.getAttribute('data-status');
+    
+    // Separar nombre y apellido
+    const nombreParts = nombreCompleto.split(' ');
+    const nombre = nombreParts[0] || '';
+    const apellido = nombreParts.slice(1).join(' ') || '';
+    
+    // Crear objeto usuario básico
+    const usuario = {
+        user_id: userId,
+        nombre: nombre,
+        apellido: apellido,
+        email: email,
+        role_id: parseInt(roleId),
+        estado: estado,
+        foto: userRow.getAttribute('data-foto') || '',
+        telefono: userRow.getAttribute('data-telefono') || '',
+        departamento: userRow.getAttribute('data-departamento') || '',
+        cargo: userRow.getAttribute('data-cargo') || ''
+    };
+    
+    mostrarModalUsuario(usuario);
+}
+
+    // Normaliza la ruta de la foto para evitar 404
+    function fotoSrc(foto) {
+        if (!foto) return '';
+        // Si ya tiene prefijo absoluto en el sitio
+        if (foto.indexOf('/') === 0) return foto;
+        // Si contiene la carpeta assets/uploads la tomamos como relativa al webroot
+        if (foto.indexOf('assets/uploads') !== -1) return '/' + foto.replace(/^\/+/, '');
+        // Si solo es nombre de archivo
+        return '/assets/uploads/usuarios/' + foto.replace(/^\/+/, '');
+    }
+
+    // Función para mostrar el modal (mantén tu código original)
+function mostrarModalUsuario(usuario) {
+    const roles = rolesDisponibles || {
+        1: 'Administrador',
+        3: 'Operador'
+    };
+    
+    const inicialNombre = usuario.nombre ? usuario.nombre.charAt(0).toUpperCase() : '';
+    const inicialApellido = usuario.apellido ? usuario.apellido.charAt(0).toUpperCase() : '';
+    const tieneFoto = usuario.foto && usuario.foto.trim() !== '';
+    
+    const foto = fotoSrc(usuario.foto || '');
+    
+    // Mapeo de tipos de documentos
+    const tiposDocumentos = {
+        'expediente': { nombre: 'Expediente', icono: 'fa-file-alt' },
+        'acta_nacimiento': { nombre: 'Acta de Nacimiento', icono: 'fa-file-alt' },
+        'ine': { nombre: 'INE', icono: 'fa-id-card' },
+        'curp': { nombre: 'CURP', icono: 'fa-file-alt' },
+        'comprobante_domicilio': { nombre: 'Comprobante de Domicilio', icono: 'fa-home' },
+        'no_antecedentes_penales': { nombre: 'No Antecedentes Penales', icono: 'fa-certificate' }
+    };
+    
+    // Generar HTML para documentos
+    let documentosHTML = '';
+    if (usuario.documentos && usuario.documentos.length > 0) {
+        documentosHTML = `
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--medium-gray);">
+                <h3 style="margin-bottom: 20px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-folder-open" style="color: var(--accent-blue);"></i>
+                    Documentos (${usuario.documentos.length})
+                </h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px;">
+        `;
+        
+        usuario.documentos.forEach(doc => {
+            const tipo = tiposDocumentos[doc.tipo_documento] || { nombre: doc.tipo_documento, icono: 'fa-file' };
+            const extension = doc.nombre_archivo.split('.').pop().toUpperCase();
+            documentosHTML += `
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 10px; border: 2px solid #e9ecef; display: flex; align-items: center; gap: 12px;">
+                    <i class="fas ${tipo.icono}" style="font-size: 24px; color: var(--accent-blue);"></i>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-weight: 600; color: var(--text-dark); font-size: 14px; margin-bottom: 4px;">${tipo.nombre}</div>
+                        <div style="font-size: 12px; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${doc.nombre_archivo}</div>
+                        <div style="font-size: 11px; color: var(--text-light); margin-top: 4px;">
+                            <i class="fas fa-calendar"></i> ${new Date(doc.fecha_subida).toLocaleDateString('es-ES')}
+                        </div>
+                    </div>
+                    <a href="/${doc.ruta_archivo}" target="_blank" 
+                       style="padding: 8px 12px; background: var(--accent-blue); color: white; border-radius: 6px; text-decoration: none; font-size: 12px; white-space: nowrap;">
+                        <i class="fas fa-download"></i> Ver
+                    </a>
+                </div>
+            `;
+        });
+        
+        documentosHTML += '</div></div>';
+    } else {
+        documentosHTML = `
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--medium-gray);">
+                <h3 style="margin-bottom: 15px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-folder-open" style="color: var(--accent-blue);"></i>
+                    Documentos
+                </h3>
+                <p style="color: var(--text-light); font-style: italic;">
+                    <i class="fas fa-info-circle"></i> No hay documentos registrados para este usuario.
+                </p>
+            </div>
+        `;
+    }
+    
+    // Generar HTML para contactos de emergencia
+    let contactosHTML = '';
+    if (usuario.contactos_emergencia && usuario.contactos_emergencia.length > 0) {
+        contactosHTML = `
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--medium-gray);">
+                <h3 style="margin-bottom: 20px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-user-friends" style="color: var(--accent-blue);"></i>
+                    Contactos de Emergencia (${usuario.contactos_emergencia.length})
+                </h3>
+                <div style="display: grid; gap: 15px;">
+        `;
+        
+        usuario.contactos_emergencia.forEach((contacto, index) => {
+            const isPrincipal = contacto.es_principal == 1;
+            contactosHTML += `
+                <div style="background: ${isPrincipal ? '#e8f6ef' : '#f8f9fa'}; padding: 20px; border-radius: 10px; border: 2px solid ${isPrincipal ? '#27ae60' : '#e9ecef'};">
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                        <i class="fas fa-user-circle" style="font-size: 32px; color: ${isPrincipal ? 'var(--accent-green)' : 'var(--accent-blue)'};"></i>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 700; color: var(--text-dark); font-size: 16px;">${contacto.nombre_contacto}</div>
+                            <div style="font-size: 13px; color: var(--text-light);">
+                                <i class="fas fa-users"></i> ${contacto.relacion}
+                                ${isPrincipal ? '<span style="margin-left: 8px; background: var(--accent-green); color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px;"><i class="fas fa-star"></i> Principal</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-phone" style="color: var(--accent-blue);"></i>
+                            <span style="font-size: 14px; color: var(--text-dark);">${contacto.telefono}</span>
+                        </div>
+                        ${contacto.telefono_alternativo ? `
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-mobile-alt" style="color: var(--accent-blue);"></i>
+                            <span style="font-size: 14px; color: var(--text-dark);">${contacto.telefono_alternativo}</span>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        });
+        
+        contactosHTML += '</div></div>';
+    } else {
+        contactosHTML = `
+            <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--medium-gray);">
+                <h3 style="margin-bottom: 15px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-user-friends" style="color: var(--accent-blue);"></i>
+                    Contactos de Emergencia
+                </h3>
+                <p style="color: var(--text-light); font-style: italic;">
+                    <i class="fas fa-info-circle"></i> No hay contactos de emergencia registrados para este usuario.
+                </p>
+            </div>
+        `;
+    }
+    
+    const modalContent = `
+        <div class="modal-user-info">
+            <div class="modal-avatar">
+                ${tieneFoto && foto ? 
+                    `<img src="${foto}" alt="${usuario.nombre}" class="modal-avatar-img">` : 
+                    `<span>${inicialNombre}${inicialApellido}</span>`
+                }
+            </div>
+            <div class="modal-user-details">
+                <h3>${usuario.nombre} ${usuario.apellido}</h3>
+                <p>${usuario.email}</p>
+            </div>
+        </div>
+        
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Rol</div>
+                <div class="info-value">
+                    <span class="badge ${usuario.role_id == 1 ? 'badge-role-admin' : usuario.role_id == 2 ? 'badge-role-user' : 'badge-role-editor'}">
+                        <i class="fas fa-user-tag"></i> ${roles[usuario.role_id] || 'Desconocido'}
+                    </span>
+                </div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Estado</div>
+                <div class="info-value">
+                    <span class="badge ${usuario.estado === 'activo' ? 'badge-active' : 'badge-inactive'}">
+                        <i class="fas fa-circle" style="font-size: 8px;"></i>
+                        ${usuario.estado ? usuario.estado.charAt(0).toUpperCase() + usuario.estado.slice(1) : 'Desconocido'}
+                    </span>
+                </div>
+            </div>
+            ${usuario.created_at ? `
+            <div class="info-item">
+                <div class="info-label">Fecha de Registro</div>
+                <div class="info-value">${new Date(usuario.created_at).toLocaleDateString('es-ES')}</div>
+            </div>
+            ` : ''}
+            ${usuario.telefono ? `
+            <div class="info-item">
+                <div class="info-label">Teléfono</div>
+                <div class="info-value">${usuario.telefono}</div>
+            </div>
+            ` : ''}
+            ${usuario.departamento ? `
+            <div class="info-item">
+                <div class="info-label">Departamento</div>
+                <div class="info-value">${usuario.departamento}</div>
+            </div>
+            ` : ''}
+            ${usuario.cargo ? `
+            <div class="info-item">
+                <div class="info-label">Cargo</div>
+                <div class="info-value">${usuario.cargo}</div>
+            </div>
+            ` : ''}
+        </div>
+        
+        ${documentosHTML}
+        ${contactosHTML}
+    `;
+    
+    document.getElementById('modalContent').innerHTML = modalContent;
+    const modalOverlay = document.getElementById('userModal');
+    modalOverlay.style.display = 'flex';
+    
+    // Bloquear scroll del body
+    document.body.style.overflow = 'hidden';
+    
+    // Cerrar modal al hacer clic en el overlay (fuera del modal)
+    modalOverlay.onclick = function(e) {
+        if (e.target === modalOverlay) {
+            closeModal();
+        }
+    };
+}
+
+
+        function closeModal() {
+            document.getElementById('userModal').style.display = 'none';
+            // Restaurar scroll del body
+            document.body.style.overflow = '';
+        }
+
+        // Función para confirmar eliminación
+        function showDeleteConfirm(userId, userName) {
+            if (confirm(`¿Estás seguro de que deseas eliminar permanentemente a ${userName}?\n\nEsta acción no se puede deshacer.`)) {
+                window.location.href = `/usuarios/delete?id=${userId}`;
+            }
+        }
+
+        // Filtros y búsqueda en tiempo real
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            const statusFilter = document.getElementById('statusFilter');
+            const roleFilter = document.getElementById('roleFilter');
+            const userRows = document.querySelectorAll('.user-row');
+
+            // Cerrar modal con tecla ESC
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    const modal = document.getElementById('userModal');
+                    if (modal && modal.style.display === 'flex') {
+                        closeModal();
+                    }
+                }
+            });
+
+            function filterUsers() {
+                const searchTerm = searchInput.value.toLowerCase();
+                const statusValue = statusFilter.value;
+                const roleValue = roleFilter.value;
+
+                userRows.forEach(row => {
+                    const name = row.getAttribute('data-name');
+                    const email = row.getAttribute('data-email');
+                    const status = row.getAttribute('data-status');
+                    const role = row.getAttribute('data-role');
+
+                    const matchesSearch = name.includes(searchTerm) || email.includes(searchTerm);
+                    const matchesStatus = !statusValue || status === statusValue;
+                    const matchesRole = !roleValue || role === roleValue;
+
+                    if (matchesSearch && matchesStatus && matchesRole) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+                
+                updateStats();
+            }
+
+            function updateStats() {
+                const visibleRows = Array.from(userRows).filter(row => row.style.display !== 'none').length;
+                const activeRows = Array.from(userRows).filter(row => 
+                    row.style.display !== 'none' && 
+                    row.getAttribute('data-status') === 'activo'
+                ).length;
+                const adminRows = Array.from(userRows).filter(row => 
+                    row.style.display !== 'none' && 
+                    row.getAttribute('data-role') === '1'
+                ).length;
+                const inactiveRows = Array.from(userRows).filter(row => 
+                    row.style.display !== 'none' && 
+                    row.getAttribute('data-status') === 'inactivo'
+                ).length;
+
+                document.querySelector('.stat-card:nth-child(1) .stat-number').textContent = visibleRows;
+                document.querySelector('.stat-card:nth-child(2) .stat-number').textContent = activeRows;
+                document.querySelector('.stat-card:nth-child(3) .stat-number').textContent = adminRows;
+                document.querySelector('.stat-card:nth-child(4) .stat-number').textContent = inactiveRows;
+            }
+
+            searchInput.addEventListener('input', filterUsers);
+            statusFilter.addEventListener('change', filterUsers);
+            roleFilter.addEventListener('change', filterUsers);
+        });
+    </script>
+</body>
+</html>

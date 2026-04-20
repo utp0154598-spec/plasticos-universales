@@ -1,0 +1,8 @@
+storage/cache/
+storage/logs/
+uploads/
+intra.zip
+
+.env
+.DS_Store
+Thumbs.db
